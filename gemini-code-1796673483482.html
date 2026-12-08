@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>8-Block Minecraft Palette Generator</title>
+<style>
+  :root {
+    --bg: #16181a;
+    --panel: #202326;
+    --card: #2a2e33;
+    --border: #3c4248;
+    --text: #f2f4f6;
+    --muted: #9aa3ad;
+    --accent: #52a535;
+    --accent-hover: #62bd42;
+    --lock: #eab308;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .site-nav {
+    border-bottom: 1px solid var(--border);
+    background: #1b1e21;
+    padding: 0.85rem 1.25rem;
+  }
+  .nav-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+  .nav-tag {
+    font-size: 0.8rem;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+  }
+  .page {
+    max-width: 960px;
+    margin: 1.75rem auto;
+    padding: 0 1rem;
+  }
+  .app {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+  }
+  h1 { margin: 0; font-size: 1.4rem; }
+  .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 0.25rem; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+  }
+  select, button {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.58rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  select:hover, button:hover { border-color: #6b7280; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+    color: #fff;
+  }
+  button.primary:hover { background: var(--accent-hover); }
+
+  .preview-box {
+    background: #121518;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem;
+    margin-bottom: 1.3rem;
+  }
+  .preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+  .preview-title {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 0.9rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  canvas#elevationCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    border: 1px solid #2b3036;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+  @media (max-width: 820px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .slot {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.15s;
+  }
+  .slot.locked { border-color: var(--lock); }
+  .slot-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.55rem;
+  }
+  .role {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .slot-actions {
+    display: inline-flex;
+    gap: 0.25rem;
+  }
+  .mini-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .mini-btn:hover { color: var(--text); border-color: #6b7280; }
+  .slot.locked .lock-btn { color: var(--lock); border-color: rgba(234, 179, 8, 0.45); }
+  .swatch {
+    height: 40px;
+    border-radius: 6px;
+    margin-bottom: 0.6rem;
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .block-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+  .site-footer {
+    margin-top: 1.25rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+</style>
+</head>
+<body>
+  <nav class="site-nav">
+    <div class="nav-inner">
+      <span class="brand">BlockCraft Palettes</span>
+      <span class="nav-tag">All 8 Slots Active</span>
+    </div>
+  </nav>
+
+  <main class="page">
+    <section class="app">
+      <header>
+        <div>
+          <h1>8-Block Minecraft Palette Generator</h1>
+          <div class="subtitle">All 8 block slots visible — roll full palettes, cycle individual slots, or lock favorites.</div>
+        </div>
+      </header>
+
+      <div class="controls">
+        <select id="themeSelect" onchange="generatePalette()">
+          <option value="all">Theme: Any / Mixed</option>
+          <option value="medieval">Theme: Medieval &amp; Rustic</option>
+          <option value="nordic">Theme: Nordic &amp; Alpine</option>
+          <option value="desert">Theme: Desert &amp; Terracotta</option>
+          <option value="fantasy">Theme: Lush Fantasy &amp; Elven</option>
+          <option value="industrial">Theme: Industrial &amp; Steampunk</option>
+          <option value="nether">Theme: Nether &amp; Dark Gothic</option>
+        </select>
+
+        <select id="layoutSelect" onchange="drawElevation()">
+          <option value="swatchGrid">Layout: Textured Wall &amp; Roof Swatch Grid (All 8)</option>
+          <option value="gable">Layout: Pitched Gable Cottage</option>
+          <option value="tower">Layout: Tall Gable &amp; Side Wing</option>
+          <option value="parapet">Layout: Flat Roof &amp; Trim Band</option>
+        </select>
+
+        <button class="primary" onclick="generatePalette()">Roll New Palette</button>
+        <button onclick="copyPalette()">Copy List</button>
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-header">
+          <span class="preview-title" id="previewLabel">Textured Wall &amp; Roof Swatch Grid (All 8 Blocks)</span>
+          <div class="legend" id="legendBar"></div>
+        </div>
+        <canvas id="elevationCanvas" width="704" height="384"></canvas>
+      </div>
+
+      <div class="grid" id="paletteGrid"></div>
+
+      <footer class="site-footer">
+        <span>All 8 slots stay displayed on screen — cycle a single slot or lock it before rolling.</span>
+        <span id="statusText"></span>
+      </footer>
+    </section>
+  </main>
+
+<script>
+const ROLES = [
+  "1. Primary Wall",
+  "2. Wall Texture",
+  "3. Structural Frame",
+  "4. Foundation / Base",
+  "5. Roof Main",
+  "6. Roof / Trim Accent",
+  "7. Detail / Depth",
+  "8. Foliage / Light"
+];
+
+const BLOCK_POOL = [
+  { name: "Spruce Planks", color: "#6d4e2e", pattern: "planks", roles: [0,1,2], themes: ["medieval","nordic"] },
+  { name: "Oak Planks", color: "#a2824e", pattern: "planks", roles: [0,1,6], themes: ["medieval","industrial"] },
+  { name: "Birch Planks", color: "#c5b57a", pattern: "planks", roles: [0,1,5], themes: ["nordic","fantasy"] },
+  { name: "Dark Oak Planks", color: "#422b15", pattern: "planks", roles: [2,4,5], themes: ["medieval","nordic"] },
+  { name: "Acacia Planks", color: "#a85a32", pattern: "planks", roles: [0,2,5], themes: ["desert"] },
+  { name: "Warped Planks", color: "#2b6863", pattern: "planks", roles: [4,5,6], themes: ["fantasy","nether","desert"] },
+  { name: "Crimson Planks", color: "#653046", pattern: "planks", roles: [0,2,4], themes: ["nether"] },
+  { name: "Bamboo Mosaic", color: "#c2ab4e", pattern: "mosaic", roles: [0,1,6], themes: ["desert","fantasy"] },
+  { name: "Calcite", color: "#dfe0dc", pattern: "stone", roles: [0,1], themes: ["fantasy","nordic"] },
+  { name: "Smooth Quartz Block", color: "#ebe6df", pattern: "smooth", roles: [0,5], themes: ["nordic","fantasy"] },
+  { name: "Smooth Sandstone", color: "#dfd6aa", pattern: "smooth", roles: [0,1], themes: ["desert"] },
+  { name: "Cut Sandstone", color: "#d9ce9f", pattern: "bricks", roles: [1,5,6], themes: ["desert"] },
+  { name: "Terracotta", color: "#985d44", pattern: "smooth", roles: [0,1], themes: ["desert","medieval"] },
+  { name: "Orange Terracotta", color: "#a15325", pattern: "smooth", roles: [1,4,5], themes: ["desert"] },
+  { name: "White Concrete", color: "#cfd5d6", pattern: "smooth", roles: [0,1], themes: ["nordic","fantasy"] },
+  { name: "Bricks", color: "#965a49", pattern: "bricks", roles: [0,1,3], themes: ["industrial","medieval"] },
+  { name: "Mud Bricks", color: "#89674f", pattern: "bricks", roles: [0,1,3], themes: ["desert","medieval"] },
+  { name: "Packed Mud", color: "#8e6a4f", pattern: "stone", roles: [0,1], themes: ["desert","medieval"] },
+  { name: "Cobblestone", color: "#7f7f7f", pattern: "cobble", roles: [1,3,6], themes: ["medieval","nordic"] },
+  { name: "Mossy Cobblestone", color: "#667857", pattern: "cobble", roles: [1,3,6], themes: ["medieval","fantasy"] },
+  { name: "Stone Bricks", color: "#7a7a7a", pattern: "bricks", roles: [1,3,5], themes: ["medieval","fantasy","industrial"] },
+  { name: "Andesite", color: "#888888", pattern: "stone", roles: [1,3], themes: ["medieval","nordic","industrial"] },
+  { name: "Tuff", color: "#6c6d66", pattern: "stone", roles: [1,3], themes: ["industrial","medieval","nordic"] },
+  { name: "Deepslate", color: "#505052", pattern: "stone", roles: [2,3,4], themes: ["nordic","industrial","nether"] },
+  { name: "Cobbled Deepslate", color: "#4d4d50", pattern: "cobble", roles: [3,4,6], themes: ["nordic","industrial","nether"] },
+  { name: "Deepslate Tiles", color: "#363638", pattern: "bricks", roles: [4,5], themes: ["nordic","industrial","nether"] },
+  { name: "Blackstone", color: "#2a2429", pattern: "cobble", roles: [2,3,4], themes: ["nether","industrial"] },
+  { name: "Polished Blackstone Bricks", color: "#302a30", pattern: "bricks", roles: [3,4,5], themes: ["nether","industrial"] },
+  { name: "Stripped Dark Oak Log", color: "#4b3923", pattern: "log", roles: [2,5], themes: ["medieval","nordic"] },
+  { name: "Stripped Spruce Log", color: "#735934", pattern: "log", roles: [2,5], themes: ["medieval","nordic"] },
+  { name: "Stripped Birch Log", color: "#c4b687", pattern: "log", roles: [0,2], themes: ["nordic","fantasy"] },
+  { name: "Stripped Oak Log", color: "#b19056", pattern: "log", roles: [2,5], themes: ["medieval","fantasy"] },
+  { name: "Weathered Cut Copper", color: "#6c996e", pattern: "bricks", roles: [4,5], themes: ["industrial","fantasy"] },
+  { name: "Oxidized Cut Copper", color: "#52a284", pattern: "bricks", roles: [4,5], themes: ["fantasy","industrial"] },
+  { name: "Block of Raw Copper", color: "#9c6a4f", pattern: "cobble", roles: [4,5,6], themes: ["industrial"] },
+  { name: "Dark Prismarine", color: "#335b4b", pattern: "bricks", roles: [4,5], themes: ["fantasy","nordic"] },
+  { name: "Red Nether Bricks", color: "#450709", pattern: "bricks", roles: [4,5], themes: ["nether"] },
+  { name: "Spruce Stairs / Slabs", color: "#6d4e2e", pattern: "planks", roles: [4,5,6], themes: ["medieval","nordic"] },
+  { name: "Stone Brick Stairs", color: "#7a7a7a", pattern: "bricks", roles: [5,6], themes: ["medieval","fantasy"] },
+  { name: "Oak Fence", color: "#a2824e", pattern: "planks", roles: [6], themes: ["medieval","fantasy"] },
+  { name: "Chain", color: "#393e46", pattern: "metal", roles: [6], themes: ["industrial","nether","medieval"] },
+  { name: "Lightning Rod", color: "#c16b4f", pattern: "metal", roles: [6], themes: ["industrial"] },
+  { name: "Anvil", color: "#444444", pattern: "metal", roles: [6], themes: ["industrial","medieval"] },
+  { name: "Chiseled Sandstone", color: "#d8cb9b", pattern: "smooth", roles: [6], themes: ["desert"] },
+  { name: "Moss Block", color: "#596d2d", pattern: "foliage", roles: [4,7], themes: ["medieval","fantasy"] },
+  { name: "Oak Leaves", color: "#4a7a28", pattern: "foliage", roles: [7], themes: ["medieval","fantasy"] },
+  { name: "Spruce Leaves", color: "#3c5e3a", pattern: "foliage", roles: [7], themes: ["nordic","medieval"] },
+  { name: "Lantern", color: "#e89f43", pattern: "glow", roles: [7], themes: ["medieval","nordic","industrial"] },
+  { name: "Soul Lantern", color: "#5ce1e6", pattern: "glow", roles: [7], themes: ["nether","nordic","fantasy"] },
+  { name: "Shroomlight", color: "#f29649", pattern: "glow", roles: [7], themes: ["nether","fantasy"] },
+  { name: "Glowstone", color: "#e5b85c", pattern: "glow", roles: [7], themes: ["fantasy","desert"] }
+];
+
+let currentPalette = new Array(8).fill(null);
+let lockedSlots = new Array(8).fill(false);
+
+function pickBlockForSlot(slotIndex, theme, usedNames) {
+  let candidates = BLOCK_POOL.filter(b =>
+    b.roles.includes(slotIndex) &&
+    !usedNames.has(b.name) &&
+    (theme === "all" || b.themes.includes(theme))
+  );
+  if (candidates.length === 0) {
+    candidates = BLOCK_POOL.filter(b => b.roles.includes(slotIndex) && !usedNames.has(b.name));
+  }
+  if (candidates.length === 0) {
+    candidates = BLOCK_POOL.filter(b => !usedNames.has(b.name));
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function cycleSlotBlock(slotIndex) {
+  const theme = document.getElementById("themeSelect").value;
+  const usedNames = new Set(
+    currentPalette.filter((b, idx) => idx !== slotIndex && b).map(b => b.name)
+  );
+  let candidates = BLOCK_POOL.filter(b =>
+    b.roles.includes(slotIndex) &&
+    !usedNames.has(b.name) &&
+    (theme === "all" || b.themes.includes(theme))
+  );
+  if (candidates.length === 0) {
+    candidates = BLOCK_POOL.filter(b => b.roles.includes(slotIndex) && !usedNames.has(b.name));
+  }
+  if (candidates.length === 0) return;
+
+  const currentIdx = currentPalette[slotIndex]
+    ? candidates.findIndex(b => b.name === currentPalette[slotIndex].name)
+    : -1;
+  const nextBlock = candidates[(currentIdx + 1) % candidates.length];
+  currentPalette[slotIndex] = nextBlock;
+  renderPalette();
+  drawElevation();
+}
+
+function generatePalette() {
+  const theme = document.getElementById("themeSelect").value;
+  const usedNames = new Set();
+
+  for (let i = 0; i < 8; i++) {
+    if (lockedSlots[i] && currentPalette[i]) {
+      usedNames.add(currentPalette[i].name);
+    }
+  }
+
+  for (let i = 0; i < 8; i++) {
+    if (!lockedSlots[i]) {
+      const picked = pickBlockForSlot(i, theme, usedNames);
+      currentPalette[i] = picked;
+      usedNames.add(picked.name);
+    }
+  }
+
+  renderPalette();
+  drawElevation();
+}
+
+function toggleLock(index) {
+  lockedSlots[index] = !lockedSlots[index];
+  renderPalette();
+}
+
+function renderPalette() {
+  const grid = document.getElementById("paletteGrid");
+  const legend = document.getElementById("legendBar");
+  grid.innerHTML = "";
+  legend.innerHTML = "";
+
+  currentPalette.forEach((block, i) => {
+    const slot = document.createElement("div");
+    slot.className = "slot" + (lockedSlots[i] ? " locked" : "");
+    slot.innerHTML = `
+      <div>
+        <div class="slot-top">
+          <span class="role">${ROLES[i]}</span>
+          <span class="slot-actions">
+            <button class="mini-btn" onclick="cycleSlotBlock(${i})" title="Next block for this slot">Next</button>
+            <button class="mini-btn lock-btn" onclick="toggleLock(${i})" title="Lock or unlock block">
+              ${lockedSlots[i] ? "Locked" : "Unlock"}
+            </button>
+          </span>
+        </div>
+        <div class="swatch" style="background:${block.color};"></div>
+      </div>
+      <div class="block-name">${block.name}</div>
+    `;
+    grid.appendChild(slot);
+
+    const item = document.createElement("span");
+    item.className = "legend-item";
+    item.innerHTML = `<span class="legend-dot" style="background:${block.color};"></span>${i + 1}. ${block.name}`;
+    legend.appendChild(item);
+  });
+}
+
+function cellHash(x, y, seed = 1) {
+  const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function shadeHex(hex, amt) {
+  const num = parseInt(hex.replace("#", ""), 16);
+  const r = Math.min(255, Math.max(0, ((num >> 16) & 255) + amt));
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 255) + amt));
+  const b = Math.min(255, Math.max(0, (num & 255) + amt));
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawTexturedBlockAt(ctx, px, py, pxSize, slotIndex, isWindowLit = false) {
+  const block = currentPalette[slotIndex];
+  const baseColor = block.color;
+  const pattern = block.pattern || "stone";
+  const gx = Math.floor(px / pxSize);
+  const gy = Math.floor(py / pxSize);
+
+  if (isWindowLit) {
+    ctx.fillStyle = "#2b241b";
+    ctx.fillRect(px, py, pxSize, pxSize);
+    ctx.fillStyle = currentPalette[7].color;
+    ctx.fillRect(px + 4, py + 4, pxSize - 8, pxSize - 8);
+    ctx.strokeStyle = currentPalette[6].color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 2.5, py + 2.5, pxSize - 5, pxSize - 5);
+    return;
+  }
+
+  const h = cellHash(gx, gy, slotIndex + 1);
+  const delta = h < 0.33 ? -14 : h > 0.68 ? 14 : 0;
+  ctx.fillStyle = shadeHex(baseColor, delta);
+  ctx.fillRect(px, py, pxSize, pxSize);
+
+  const step = Math.max(4, Math.floor(pxSize / 4));
+
+  if (pattern === "planks") {
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    for (let r = 1; r < 4; r++) {
+      ctx.fillRect(px, py + r * step, pxSize, 2);
+      const jointX = ((r * 2 + (gy % 2)) % 4) * step;
+      ctx.fillRect(px + jointX, py + (r - 1) * step, 2, step);
+    }
+  } else if (pattern === "bricks") {
+    ctx.fillStyle = "rgba(0,0,0,0.24)";
+    for (let r = 1; r < 4; r++) {
+      ctx.fillRect(px, py + r * step, pxSize, 2);
+      const offset = (r % 2) * (step * 2);
+      for (let c = 0; c < 4; c += 2) {
+        const jx = (c * step + offset) % pxSize;
+        ctx.fillRect(px + jx, py + (r - 1) * step, 2, step);
+      }
+    }
+  } else if (pattern === "log") {
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(px + step, py + 2, 2, pxSize - 4);
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.fillRect(px + step * 3, py + 2, 2, pxSize - 4);
+  } else if (pattern === "cobble" || pattern === "stone") {
+    for (let sy = 0; sy < 4; sy++) {
+      for (let sx = 0; sx < 4; sx++) {
+        const sh = cellHash(gx * 4 + sx, gy * 4 + sy, slotIndex + 17);
+        if (sh < 0.28) {
+          ctx.fillStyle = "rgba(0,0,0,0.18)";
+          ctx.fillRect(px + sx * step, py + sy * step, step, step);
+        } else if (sh > 0.78) {
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.fillRect(px + sx * step, py + sy * step, step, step);
+        }
+      }
+    }
+  } else if (pattern === "foliage") {
+    for (let sy = 0; sy < 4; sy++) {
+      for (let sx = 0; sx < 4; sx++) {
+        const sh = cellHash(gx * 4 + sx, gy * 4 + sy, slotIndex + 31);
+        ctx.fillStyle = sh > 0.5 ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.18)";
+        ctx.fillRect(px + sx * step + 1, py + sy * step + 1, step - 2, step - 2);
+      }
+    }
+  } else if (pattern === "metal") {
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    ctx.fillRect(px + step, py + step, step * 2, 2);
+    ctx.fillRect(px + step, py + step * 2, step * 2, 2);
+  } else if (pattern === "glow") {
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.fillRect(px + step, py + step, step * 2, step * 2);
+  } else if (pattern === "mosaic") {
+    ctx.fillStyle = "rgba(0,0,0,0.20)";
+    ctx.fillRect(px + step, py + step, step, step);
+    ctx.fillRect(px + step * 2, py + step * 2, step, step);
+  }
+
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.fillRect(px, py, pxSize, 2);
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fillRect(px, py + pxSize - 2, pxSize, 2);
+  ctx.fillRect(px + pxSize - 2, py, 2, pxSize);
+}
+
+function drawSwatchGridMode(ctx, canvas) {
+  ctx.fillStyle = "#14181d";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const cols = 4;
+  const rows = 2;
+  const padX = 16;
+  const padY = 16;
+  const gapX = 14;
+  const gapY = 14;
+  const cardW = (canvas.width - padX * 2 - gapX * (cols - 1)) / cols;
+  const cardH = (canvas.height - padY * 2 - gapY * (rows - 1)) / rows;
+
+  for (let i = 0; i < 8; i++) {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    const x = padX + c * (cardW + gapX);
+    const y = padY + r * (cardH + gapY);
+
+    ctx.fillStyle = "#22272d";
+    ctx.fillRect(x, y, cardW, cardH);
+    ctx.strokeStyle = "#3a4149";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, cardW, cardH);
+
+    const texSize = 44;
+    const texStartX = x + 12;
+    const texStartY = y + 12;
+    drawTexturedBlockAt(ctx, texStartX, texStartY, texSize, i);
+    drawTexturedBlockAt(ctx, texStartX + texSize, texStartY, texSize, i);
+    drawTexturedBlockAt(ctx, texStartX, texStartY + texSize, texSize, i);
+    drawTexturedBlockAt(ctx, texStartX + texSize, texStartY + texSize, texSize, i);
+
+    const textX = texStartX + texSize * 2 + 12;
+    const maxTextW = x + cardW - textX - 10;
+
+    ctx.fillStyle = "#9aa3ad";
+    ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+    ctx.fillText(ROLES[i].toUpperCase(), textX, y + 28, maxTextW);
+
+    ctx.fillStyle = "#f2f4f6";
+    ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+    const words = currentPalette[i].name.split(" ");
+    let line = "";
+    let lineY = y + 48;
+    for (let w = 0; w < words.length; w++) {
+      const testLine = line ? line + " " + words[w] : words[w];
+      if (ctx.measureText(testLine).width > maxTextW && line) {
+        ctx.fillText(line, textX, lineY, maxTextW);
+        line = words[w];
+        lineY += 17;
+      } else {
+        line = testLine;
+      }
+    }
+    if (line) {
+      ctx.fillText(line, textX, lineY, maxTextW);
+    }
+
+    const stripY = y + cardH - 36;
+    const stripBlock = 32;
+    const stripCols = Math.floor((cardW - 24) / stripBlock);
+    for (let sc = 0; sc < stripCols; sc++) {
+      drawTexturedBlockAt(ctx, x + 12 + sc * stripBlock, stripY, stripBlock, sc === 0 || sc === stripCols - 1 ? 5 : i);
+    }
+  }
+}
+
+function drawElevation() {
+  const canvas = document.getElementById("elevationCanvas");
+  const ctx = canvas.getContext("2d");
+  const layout = document.getElementById("layoutSelect").value;
+  const labelEl = document.getElementById("previewLabel");
+
+  if (layout === "swatchGrid") {
+    labelEl.textContent = "Textured Wall & Roof Swatch Grid (All 8 Blocks)";
+    drawSwatchGridMode(ctx, canvas);
+    return;
+  }
+
+  labelEl.textContent = "Live 2D Block Elevation";
+  const size = 32;
+  const cols = Math.floor(canvas.width / size);
+  const rows = Math.floor(canvas.height / size);
+
+  ctx.fillStyle = "#1b2430";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const groundRow = rows - 2;
+  for (let gx = 0; gx < cols; gx++) {
+    ctx.fillStyle = gx % 2 === 0 ? "#2f3d28" : "#293623";
+    ctx.fillRect(gx * size, groundRow * size, size, size);
+    ctx.fillStyle = "#202326";
+    ctx.fillRect(gx * size, (groundRow + 1) * size, size, size);
+  }
+
+  const left = 4;
+  const right = 17;
+  const wallTop = 5;
+
+  for (let gy = wallTop; gy < groundRow; gy++) {
+    for (let gx = left; gx <= right; gx++) {
+      const isEdgeX = gx === left || gx === right || gx === Math.floor((left + right) / 2);
+      const isFoundation = gy >= groundRow - 1;
+      const isTrimBand = gy === wallTop;
+
+      if (isFoundation) {
+        drawTexturedBlockAt(ctx, gx * size, gy * size, size, 3);
+      } else if (isEdgeX) {
+        drawTexturedBlockAt(ctx, gx * size, gy * size, size, 2);
+      } else if (isTrimBand && layout === "parapet") {
+        drawTexturedBlockAt(ctx, gx * size, gy * size, size, 5);
+      } else {
+        const useAlt = cellHash(gx, gy, 9) > 0.72;
+        drawTexturedBlockAt(ctx, gx * size, gy * size, size, useAlt ? 1 : 0);
+      }
+    }
+  }
+
+  const center = Math.floor((left + right) / 2);
+  if (layout === "gable" || layout === "tower") {
+    const peakRow = layout === "tower" ? 0 : 1;
+    const span = (right - left) / 2;
+    for (let gy = peakRow; gy < wallTop; gy++) {
+      const progress = (gy - peakRow) / (wallTop - peakRow);
+      const halfWidth = Math.max(1, Math.round(progress * (span + 1)));
+      const rowLeft = center - halfWidth;
+      const rowRight = center + halfWidth;
+
+      for (let gx = rowLeft + 1; gx < rowRight; gx++) {
+        drawTexturedBlockAt(ctx, gx * size, gy * size, size, cellHash(gx, gy, 4) > 0.75 ? 1 : 0);
+      }
+      for (let gx = rowLeft - 1; gx <= rowRight + 1; gx++) {
+        if (gx === rowLeft - 1 || gx === rowRight + 1) {
+          drawTexturedBlockAt(ctx, gx * size, gy * size, size, 5);
+        } else if (gx <= rowLeft + 1 || gx >= rowRight - 1 || gy === peakRow) {
+          drawTexturedBlockAt(ctx, gx * size, gy * size, size, 4);
+        }
+      }
+    }
+  } else {
+    for (let gx = left - 1; gx <= right + 1; gx++) {
+      drawTexturedBlockAt(ctx, gx * size, (wallTop - 1) * size, size, 4);
+      if (gx % 2 === 1) {
+        drawTexturedBlockAt(ctx, gx * size, (wallTop - 2) * size, size, 5);
+      }
+    }
+  }
+
+  const winPositions = [
+    [left + 2, wallTop + 2],
+    [right - 2, wallTop + 2]
+  ];
+  winPositions.forEach(([wx, wy]) => {
+    drawTexturedBlockAt(ctx, wx * size, wy * size, size, 0, true);
+    drawTexturedBlockAt(ctx, wx * size, (wy - 1) * size, size, 6);
+  });
+
+  const doorX = center - 2;
+  drawTexturedBlockAt(ctx, doorX * size, (groundRow - 2) * size, size, 6);
+  drawTexturedBlockAt(ctx, doorX * size, (groundRow - 3) * size, size, 6);
+  drawTexturedBlockAt(ctx, doorX * size, (groundRow - 4) * size, size, 5);
+
+  drawTexturedBlockAt(ctx, (right + 1) * size, (wallTop + 1) * size, size, 6);
+  drawTexturedBlockAt(ctx, (right + 1) * size, (wallTop + 2) * size, size, 7);
+
+  const bushCoords = [
+    [left - 1, groundRow - 1],
+    [left - 2, groundRow - 1],
+    [right + 1, groundRow - 1],
+    [right + 2, groundRow - 1]
+  ];
+  bushCoords.forEach(([bx, by]) => {
+    if (bx >= 0 && bx < cols) {
+      drawTexturedBlockAt(ctx, bx * size, by * size, size, 7);
+    }
+  });
+}
+
+function copyPalette() {
+  const layout = document.getElementById("layoutSelect").selectedOptions[0].text;
+  const lines = [
+    layout,
+    ...currentPalette.map((b, i) => `${ROLES[i]}: ${b.name}`)
+  ];
+  navigator.clipboard.writeText(lines.join("\n")).then(() => {
+    const status = document.getElementById("statusText");
+    status.textContent = "Copied 8-block palette to clipboard.";
+    setTimeout(() => (status.textContent = ""), 2500);
+  });
+}
+
+generatePalette();
+</script>
+</body>
+</html>
